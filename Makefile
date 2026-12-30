@@ -214,6 +214,13 @@ _destroy_terraform:
 	cd build/terraform/$(CLUSTER_NAME)/$(PLATFORM) && \
 	terraform destroy -auto-approve -input=false -state=terraform.tfstate -state-out=terraform.tfstate -var-file=terraform.tfvars.json
 
+.PHONY: sno_hosts _sno_hosts
+sno_hosts:
+	skipper make $(SKIPPER_PARAMS) _sno_hosts SNO_ACTION="$(SNO_ACTION)" SNO_NAME="$(SNO_NAME)"
+
+_sno_hosts:
+	python3 -m sno_hosts "$(SNO_ACTION)" "$(SNO_NAME)"
+
 destroy_nodes:
 	skipper make $(SKIPPER_PARAMS) _destroy_virsh
 
