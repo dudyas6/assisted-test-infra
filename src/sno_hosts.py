@@ -45,7 +45,7 @@ def provision(name, directory, media):
         master_vcpu=4,
         master_disk=120 * 1024**3,
         load_balancer_type=consts.LoadBalancerType.CLUSTER_MANAGED.value,
-        storage_pool_path=str(media.parent),
+        storage_pool_path=str(Path("storage_pool").resolve()),
     )
     controller = TerraformController(config, cluster)
     controller.prepare_nodes()
@@ -125,7 +125,7 @@ def main():
         parser.error("Invalid SNO run name")
 
     directory = Path("build/sno") / args.name
-    media = Path(consts.STORAGE_PATH) / f"{args.name}-discovery.iso"
+    media = Path(consts.IMAGE_FOLDER) / f"{args.name}-discovery.iso"
     if args.action == "prepare":
         directory.mkdir(parents=True, exist_ok=True)
         media.parent.mkdir(parents=True, exist_ok=True)
