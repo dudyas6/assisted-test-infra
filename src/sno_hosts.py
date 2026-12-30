@@ -1,6 +1,7 @@
 """Provision a powered-off SNO host for an external installer UI."""
 import argparse
 import json
+import os
 import re
 import subprocess
 from ipaddress import ip_network
@@ -41,9 +42,9 @@ def provision(name, directory, media):
         single_node_ip=address,
         api_vips=[models.ApiVip(ip=address)],
         ingress_vips=[models.IngressVip(ip=address)],
-        master_memory=32768,
-        master_vcpu=4,
-        master_disk=120 * 1024**3,
+        master_memory=int(os.getenv("MASTER_MEMORY", "32768")),
+        master_vcpu=int(os.getenv("MASTER_CPU", "4")),
+        master_disk=int(os.getenv("MASTER_DISK", str(120 * 1024**3))),
         load_balancer_type=consts.LoadBalancerType.CLUSTER_MANAGED.value,
         storage_pool_path=str(Path("storage_pool").resolve()),
     )
