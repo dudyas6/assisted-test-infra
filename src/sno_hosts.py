@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 from assisted_service_client import models
 
 import consts
+import virsh_cleanup
 from assisted_test_infra.test_infra import utils
 from assisted_test_infra.test_infra.controllers.node_controllers.libvirt_controller import LibvirtController
 from assisted_test_infra.test_infra.controllers.node_controllers.terraform_controller import TerraformController
@@ -92,26 +93,33 @@ def boot(directory, media):
             domain.create()
 
 
+def resources_remain(connection, names):
+    return any(
+        resource.name() in names
+        for list_resources in (connection.listAllDomains, connection.listAllNetworks, connection.listAllStoragePools)
+        for resource in list_resources()
+    )
+
+
 def destroy(name, media):
     terraform_dir = Path(TerraformControllerUtil.get_folder(name)) / consts.Platforms.BARE_METAL
     state = terraform_dir / consts.TFSTATE_FILE
     if state.is_file():
         subprocess.run(
             ["make", "_destroy_terraform", f"CLUSTER_NAME={name}", f"PLATFORM={consts.Platforms.BARE_METAL}"],
-            check=True,
+            check=False,
         )
+    suffix = name.rsplit("-", 1)[-1]
+    names = {name, f"{name}-master-0", f"{consts.TEST_NETWORK}{suffix}", f"{consts.TEST_SECONDARY_NETWORK}{suffix}"}
     with LibvirtController.connection_context() as connection:
-        suffix = name.rsplit("-", 1)[-1]
-        networks = {f"{consts.TEST_NETWORK}{suffix}", f"{consts.TEST_SECONDARY_NETWORK}{suffix}"}
-        if any(
-            any(resource.name() in names for resource in resources)
-            for resources, names in (
-                (connection.listAllDomains(), {f"{name}-master-0"}),
-                (connection.listAllNetworks(), networks),
-                (connection.listAllStoragePools(), {name}),
+        if resources_remain(connection, names):
+            # Provisioning can be interrupted before Terraform saves the resources.
+            virsh_cleanup.clean_virsh_resources(
+                skip_list=virsh_cleanup.DEFAULT_SKIP_LIST,
+                resource_filter=[f"^{resource}$" for resource in sorted(names)],
             )
-        ):
-            raise RuntimeError("SNO libvirt resources remain after Terraform teardown")
+            if resources_remain(connection, names):
+                raise RuntimeError("SNO libvirt resources remain after teardown")
     media.unlink(missing_ok=True)
     media.with_suffix(".partial").unlink(missing_ok=True)
 
