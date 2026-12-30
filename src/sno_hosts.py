@@ -96,8 +96,7 @@ def destroy(name, media):
     state = terraform_dir / consts.TFSTATE_FILE
     if state.is_file():
         subprocess.run(
-            ["terraform", "destroy", "-input=false", "-auto-approve", f"-var-file={consts.TFVARS_JSON_NAME}"],
-            cwd=terraform_dir,
+            ["make", "_destroy_terraform", f"CLUSTER_NAME={name}", f"PLATFORM={consts.Platforms.BARE_METAL}"],
             check=True,
         )
     with LibvirtController.connection_context() as connection:
