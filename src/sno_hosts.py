@@ -29,6 +29,7 @@ def provision(name, directory, media):
         entity_name=ClusterName(prefix=name, suffix=name.rsplit("-", 1)[-1]),
         iso_download_path=str(media),
         platform=consts.Platforms.BARE_METAL,
+        load_balancer_type=consts.LoadBalancerType.CLUSTER_MANAGED.value,
     )
     config = TerraformConfig(
         net_asset=network,
@@ -46,7 +47,6 @@ def provision(name, directory, media):
         master_memory=int(os.getenv("MASTER_MEMORY", "32768")),
         master_vcpu=int(os.getenv("MASTER_CPU", "4")),
         master_disk=int(os.getenv("MASTER_DISK", str(120 * 1024**3))),
-        load_balancer_type=consts.LoadBalancerType.CLUSTER_MANAGED.value,
         storage_pool_path=str(Path("storage_pool").resolve()),
     )
     controller = TerraformController(config, cluster)
